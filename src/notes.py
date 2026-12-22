@@ -21,9 +21,15 @@ def get_note(note_id: int) -> Optional[Note]:
         return None
     return Note(id=row["id"], title=row["title"], content=row["content"], category_id=row["category_id"])
 
-def list_notes() -> List[Note]:
+def list_notes(category_id: int | None = None) -> list[Note]:
     conn = get_connection()
-    rows = conn.execute("SELECT * FROM notes ORDER BY created_at DESC").fetchall()
+    if category_id is not None:
+        rows = conn.execute(
+            "SELECT * FROM notes WHERE category_id = ? ORDER BY created_at DESC",
+            (category_id,),
+        ).fetchall()
+    else:
+        rows = conn.execute("SELECT * FROM notes ORDER BY created_at DESC").fetchall()
     conn.close()
     return [Note(id=r["id"], title=r["title"], content=r["content"], category_id=r["category_id"]) for r in rows]
 
