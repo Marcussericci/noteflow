@@ -1,24 +1,22 @@
 from src.database import get_connection
 from src.models import Note
 
-def search_notes(query: str) -> list[Note]:
-    like = f"%{query}%"
-    conn = get_connection()
-    rows = conn.execute(
-        "SELECT * FROM notes WHERE title LIKE ? OR content LIKE ? ORDER BY created_at DESC",
-        (like, like),
-    ).fetchall()
-    conn.close()
+def _rows_to_notes(rows) -> list[Note]:
     return [Note(id=r["id"], title=r["title"], content=r["content"], category_id=r["category_id"]) for r in rows]
 
-def search_notes_by_tag(tag_name: str) -> list[Note]:
+def find_notes(query: str | None = None, tag: str | None = None) -> list[Note]:
+    """Поиск заметок по тексту и/или тегу."""
+    sql = "SELECT n.* FROM notes n"
+    params: list = []
+    if tag:
+        sql += " JOIN note_tags nt ON n.id = nt.note_id JOIN tags t ON t.id = nt.tag_id WHERE lower(t.name) = lower(?)"
+        params.append(tag)
+    if query:
+        like = f"%{query}%"
+        sql += " AND (lower(n.title) LIKE lower(?) OR lower(n.content) LIKE lower(?))" if params else " WHERE lower(n.title) LIKE lower(?) OR lower(n.content) LIKE lower(?)"
+        params += [like, like]
+    sql += " ORDER BY n.created_at DESC"
     conn = get_connection()
-    rows = conn.execute("""
-        SELECT n.* FROM notes n
-        JOIN note_tags nt ON n.id = nt.note_id
-        JOIN tags t ON t.id = nt.tag_id
-        WHERE t.name = ?
-        ORDER BY n.created_at DESC
-    """, (tag_name,)).fetchall()
+    rows = conn.execute(sql, params).fetchall()
     conn.close()
-    return [Note(id=r["id"], title=r["title"], content=r["content"], category_id=r["category_id"]) for r in rows]
+    return _rows_to_notes(rows)
