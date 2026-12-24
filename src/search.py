@@ -5,6 +5,8 @@ def _rows_to_notes(rows) -> list[Note]:
     return [Note(id=r["id"], title=r["title"], content=r["content"], category_id=r["category_id"]) for r in rows]
 
 def find_notes(query: str | None = None, tag: str | None = None) -> list[Note]:
+    if query is not None and query.strip() == "":
+        return []
     """Поиск заметок по тексту и/или тегу."""
     sql = "SELECT n.* FROM notes n"
     params: list = []
